@@ -1,24 +1,29 @@
 import { useState } from "react";
-import { Plus, Filter, Search, Loader2 } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { useQuery } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AppLayout } from "@/components/layout/app-layout";
 import { ProjectCard } from "@/components/project/project-card";
 import { CreateProjectForm } from "@/components/forms/create-project-form";
 import { EditProjectForm } from "@/components/forms/edit-project-form";
 import { DeleteProjectDialog } from "@/components/forms/delete-project-dialog";
+import { AdvancedFilter, FilterCriteria } from "@/components/ui/advanced-filter";
 import { GET_PROJECTS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
+import { useAdvancedFilters } from "@/hooks/useAdvancedFilters";
 import { Project } from "@/types";
 
 export default function Projects() {
   const { currentOrg } = useOrganization();
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
+
+  // Advanced filters for projects
+  const { debouncedFilters, updateFilters } = useAdvancedFilters({
+    persistKey: `projects-filters-${currentOrg?.slug}`,
+  });
 
   // Fetch projects
   const { data: projectsData, loading, error, refetch } = useQuery(GET_PROJECTS, {
@@ -28,11 +33,24 @@ export default function Projects() {
 
   const projects = (projectsData?.allProjects || []).filter(project => project != null);
 
-  const filteredProjects = projects.filter(project =>
-    project && project.name && project.description &&
-    (project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-     project.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filteredProjects = projects.filter(project => {
+    if (!project || !project.name || !project.description) return false;
+    
+    // Apply search filter
+    if (debouncedFilters.search) {
+      const searchLower = debouncedFilters.search.toLowerCase();
+      const matchesSearch = project.name.toLowerCase().includes(searchLower) ||
+                           project.description.toLowerCase().includes(searchLower);
+      if (!matchesSearch) return false;
+    }
+    
+    // Apply status filter
+    if (debouncedFilters.status && debouncedFilters.status.length > 0) {
+      if (!debouncedFilters.status.includes(project.status)) return false;
+    }
+    
+    return true;
+  });
 
   const handleViewProject = (project: Project) => {
     // Navigate to task board with project pre-selected
@@ -40,12 +58,17 @@ export default function Projects() {
   };
 
   const actions = (
-    <div className="flex items-center gap-3">
-      <Button variant="outline" size="sm">
-        <Filter className="w-4 h-4 mr-2" />
-        Filter
-      </Button>
-      <CreateProjectForm />
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <CreateProjectForm />
+      </div>
+      
+      {/* Advanced Filter Component */}
+      <AdvancedFilter
+        onFiltersChange={updateFilters}
+        initialFilters={debouncedFilters}
+        className="w-full"
+      />
     </div>
   );
 
@@ -56,7 +79,6 @@ export default function Projects() {
         title="Projects"
         subtitle="Loading projects..."
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-2">
@@ -75,7 +97,6 @@ export default function Projects() {
         title="Projects"
         subtitle="Error loading projects"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="text-center space-y-2">
@@ -95,7 +116,6 @@ export default function Projects() {
       title="Projects"
       subtitle={`${filteredProjects.length} active projects`}
       actions={actions}
-      onSearch={setSearchQuery}
     >
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredProjects.map((project) => (

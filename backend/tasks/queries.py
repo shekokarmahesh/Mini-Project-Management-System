@@ -1,31 +1,89 @@
 import graphene
 from graphene_django import DjangoObjectType
+from django.db.models import Q
+from datetime import datetime, date
 from .models import Task, TaskComment
 from .types import TaskType, TaskCommentType
 from projects.models import Project
 from project_management.middleware import get_organization_from_context, validate_organization_access
 
 class TaskQuery(graphene.ObjectType):
-    all_tasks = graphene.List(TaskType, project_id=graphene.ID())
+    all_tasks = graphene.List(
+        TaskType, 
+        project_id=graphene.ID(),
+        search=graphene.String(),
+        status=graphene.List(graphene.String),
+        assignee_email=graphene.List(graphene.String),
+        priority=graphene.List(graphene.String),
+        due_date_from=graphene.DateTime(),
+        due_date_to=graphene.DateTime(),
+        created_date_from=graphene.DateTime(),
+        created_date_to=graphene.DateTime(),
+        tags=graphene.List(graphene.String)
+    )
     task = graphene.Field(TaskType, id=graphene.ID())
     tasks_by_project = graphene.List(TaskType, project_id=graphene.ID(required=True))
     tasks_by_status = graphene.List(TaskType, status=graphene.String())
     task_comments = graphene.List(TaskCommentType, task_id=graphene.ID(required=True))
 
-    def resolve_all_tasks(self, info, project_id=None):
+    def resolve_all_tasks(self, info, project_id=None, search=None, status=None, assignee_email=None, 
+                         priority=None, due_date_from=None, due_date_to=None, 
+                         created_date_from=None, created_date_to=None, tags=None):
         organization = get_organization_from_context(info)
         
+        # Start with base queryset
         if project_id:
             # Validate that the project belongs to the current organization
             try:
                 project = Project.objects.get(id=project_id)
                 validate_organization_access(info, project.organization)
-                return Task.objects.filter(project_id=project_id)
+                queryset = Task.objects.filter(project_id=project_id)
             except Project.DoesNotExist:
                 return Task.objects.none()
         else:
             # Return all tasks for the current organization
-            return Task.objects.filter(project__organization=organization)
+            queryset = Task.objects.filter(project__organization=organization)
+        
+        # Apply filters
+        filters = Q()
+        
+        # Search filter
+        if search:
+            filters &= Q(
+                Q(title__icontains=search) |
+                Q(description__icontains=search) |
+                Q(assignee_email__icontains=search)
+            )
+        
+        # Status filter
+        if status:
+            filters &= Q(status__in=status)
+        
+        # Assignee filter
+        if assignee_email:
+            filters &= Q(assignee_email__in=assignee_email)
+        
+        # Priority filter (if we add priority field to Task model)
+        # if priority:
+        #     filters &= Q(priority__in=priority)
+        
+        # Due date range filter
+        if due_date_from:
+            filters &= Q(due_date__gte=due_date_from)
+        if due_date_to:
+            filters &= Q(due_date__lte=due_date_to)
+        
+        # Created date range filter
+        if created_date_from:
+            filters &= Q(created_at__gte=created_date_from)
+        if created_date_to:
+            filters &= Q(created_at__lte=created_date_to)
+        
+        # Tags filter (if we add tags field to Task model)
+        # if tags:
+        #     filters &= Q(tags__overlap=tags)
+        
+        return queryset.filter(filters).distinct()
 
     def resolve_task(self, info, id):
         organization = get_organization_from_context(info)

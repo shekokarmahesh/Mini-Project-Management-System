@@ -63,8 +63,30 @@ export const GET_PROJECT_DETAILS = gql`
 
 // Task queries
 export const GET_TASKS = gql`
-  query GetTasks($projectId: ID) {
-    allTasks(projectId: $projectId) {
+  query GetTasks(
+    $projectId: ID
+    $search: String
+    $status: [String]
+    $assigneeEmail: [String]
+    $priority: [String]
+    $dueDateFrom: DateTime
+    $dueDateTo: DateTime
+    $createdDateFrom: DateTime
+    $createdDateTo: DateTime
+    $tags: [String]
+  ) {
+    allTasks(
+      projectId: $projectId
+      search: $search
+      status: $status
+      assigneeEmail: $assigneeEmail
+      priority: $priority
+      dueDateFrom: $dueDateFrom
+      dueDateTo: $dueDateTo
+      createdDateFrom: $createdDateFrom
+      createdDateTo: $createdDateTo
+      tags: $tags
+    ) {
       id
       title
       description

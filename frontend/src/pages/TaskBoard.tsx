@@ -11,18 +11,18 @@ import { EditTaskForm } from "@/components/forms/edit-task-form";
 import { DeleteTaskDialog } from "@/components/forms/delete-task-dialog";
 import { TaskCommentsDialog } from "@/components/forms/task-comments-dialog";
 import { TaskDetailsDialog } from "@/components/forms/task-details-dialog";
+import { AdvancedFilter, FilterCriteria } from "@/components/ui/advanced-filter";
 import { GET_TASKS, GET_PROJECTS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { useAdvancedFilters } from "@/hooks/useAdvancedFilters";
+import { convertFiltersToGraphQLVariables } from "@/lib/filter-utils";
 import { Task, TaskStatus, Project } from "@/types";
 
 export default function TaskBoard() {
   const { currentOrg, isSwitching } = useOrganization();
   const [searchParams] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [showFilter, setShowFilter] = useState(false);
-  const [showAssignees, setShowAssignees] = useState(false);
   const [columnTaskCreation, setColumnTaskCreation] = useState<{
     status: TaskStatus;
     projectId: string;
@@ -32,6 +32,11 @@ export default function TaskBoard() {
   const [commentingTask, setCommentingTask] = useState<Task | null>(null);
   const [viewingTaskDetails, setViewingTaskDetails] = useState<Task | null>(null);
 
+  // Advanced filters
+  const { debouncedFilters, updateFilters, clearFilters, activeFiltersCount } = useAdvancedFilters({
+    persistKey: `taskboard-filters-${currentOrg?.slug}`,
+  });
+
   // Fetch projects
   const { data: projectsData, loading: projectsLoading, error: projectsError } = useQuery(GET_PROJECTS, {
     variables: { organizationSlug: currentOrg?.slug },
@@ -39,9 +44,13 @@ export default function TaskBoard() {
     fetchPolicy: 'cache-and-network',
   });
 
-  // Fetch tasks for selected project
+  // Fetch tasks for selected project with filters
+  const filterVariables = convertFiltersToGraphQLVariables(debouncedFilters);
   const { data: tasksData, loading: tasksLoading, error: tasksError, refetch } = useQuery(GET_TASKS, {
-    variables: { projectId: selectedProject?.id },
+    variables: { 
+      projectId: selectedProject?.id,
+      ...filterVariables
+    },
     skip: !selectedProject || isSwitching,
     fetchPolicy: 'cache-and-network',
   });
@@ -92,11 +101,8 @@ export default function TaskBoard() {
     }
   }, [projects, searchParams, selectedProject]);
 
-  const filteredTasks = tasks.filter(task =>
-    task && task.title && task.description &&
-    (task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-     task.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  // Tasks are already filtered by the GraphQL query with advanced filters
+  const filteredTasks = tasks;
 
   const handleTaskClick = (task: Task) => {
     console.log("Open task details:", task.id);
@@ -105,23 +111,12 @@ export default function TaskBoard() {
 
   const handleProjectSelect = (project: Project) => {
     setSelectedProject(project);
-    setSearchQuery(""); // Clear search when switching projects
   };
 
   const handleBackToProjects = () => {
     setSelectedProject(null);
-    setSearchQuery("");
   };
 
-  const handleFilterClick = () => {
-    setShowFilter(!showFilter);
-    setShowAssignees(false);
-  };
-
-  const handleAssigneesClick = () => {
-    setShowAssignees(!showAssignees);
-    setShowFilter(false);
-  };
 
   const handleColumnTaskCreation = (status: TaskStatus, projectId?: string) => {
     if (projectId && selectedProject) {
@@ -146,52 +141,47 @@ export default function TaskBoard() {
   };
 
   const actions = selectedProject ? (
-    <div className="flex items-center gap-3">
-      {/* WebSocket Connection Status */}
-      <div className="flex items-center gap-2 text-sm">
-        {isConnected ? (
-          <div className="flex items-center gap-1 text-green-600">
-            <Wifi className="w-4 h-4" />
-            <span className="hidden sm:inline">Live</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1 text-red-600">
-            <WifiOff className="w-4 h-4" />
-            <span className="hidden sm:inline">Offline</span>
-          </div>
-        )}
+    <div className="flex flex-col gap-3">
+      {/* Top row with filters and main actions */}
+      <div className="flex items-center gap-3">
+        {/* WebSocket Connection Status */}
+        <div className="flex items-center gap-2 text-sm">
+          {isConnected ? (
+            <div className="flex items-center gap-1 text-green-600">
+              <Wifi className="w-4 h-4" />
+              <span className="hidden sm:inline">Live</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-red-600">
+              <WifiOff className="w-4 h-4" />
+              <span className="hidden sm:inline">Offline</span>
+            </div>
+          )}
+        </div>
+        
+        <Button variant="outline" onClick={handleBackToProjects} className="hidden md:flex">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Projects
+        </Button>
+        
+        <CreateTaskForm 
+          defaultStatus="TODO"
+          defaultProjectId={selectedProject.id}
+          onTaskCreated={refetch}
+          trigger={
+            <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">
+              <Plus className="w-4 h-4 mr-2" />
+              New Task
+            </Button>
+          }
+        />
       </div>
       
-      <Button variant="outline" onClick={handleBackToProjects} className="hidden md:flex">
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back to Projects
-      </Button>
-      <Button 
-        variant="outline" 
-        onClick={handleFilterClick}
-        className={`bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 ${showFilter ? 'bg-gray-50 border-gray-300' : ''}`}
-      >
-        <Filter className="w-4 h-4 mr-2" />
-        Filter
-      </Button>
-      <Button 
-        variant="outline" 
-        onClick={handleAssigneesClick}
-        className={`bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 ${showAssignees ? 'bg-gray-50 border-gray-300' : ''}`}
-      >
-        <Users className="w-4 h-4 mr-2" />
-        Assignees
-      </Button>
-      <CreateTaskForm 
-        defaultStatus="TODO"
-        defaultProjectId={selectedProject.id}
-        onTaskCreated={refetch}
-        trigger={
-          <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white border-0">
-            <Plus className="w-4 h-4 mr-2" />
-            New Task
-          </Button>
-        }
+      {/* Advanced Filter Component */}
+      <AdvancedFilter
+        onFiltersChange={updateFilters}
+        initialFilters={debouncedFilters}
+        className="w-full"
       />
     </div>
   ) : (
@@ -223,7 +213,6 @@ export default function TaskBoard() {
         title="Task Board"
         subtitle="Select a project to view its tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-2">
@@ -244,7 +233,6 @@ export default function TaskBoard() {
         title="Task Board"
         subtitle="Error loading projects"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="text-center space-y-2">
@@ -266,7 +254,6 @@ export default function TaskBoard() {
         title={`Task Board - ${selectedProject.name}`}
         subtitle="Manage and track your team's tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-2">
@@ -285,7 +272,6 @@ export default function TaskBoard() {
         title={`Task Board - ${selectedProject.name}`}
         subtitle="Error loading tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="text-center space-y-2">
@@ -309,7 +295,6 @@ export default function TaskBoard() {
           title="Task Board"
           subtitle="Loading organization..."
           actions={<div className="text-sm text-muted-foreground">Loading...</div>}
-          onSearch={setSearchQuery}
         >
           <div className="flex items-center justify-center h-64">
             <div className="flex items-center space-x-2">
@@ -325,7 +310,6 @@ export default function TaskBoard() {
         title="Task Board"
         subtitle="Select a project to view its tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -392,91 +376,8 @@ export default function TaskBoard() {
       title={`Task Board - ${selectedProject.name}`}
       subtitle="Manage and track your team's tasks"
       actions={actions}
-      onSearch={setSearchQuery}
     >
       <div className="space-y-6">
-        {/* Filter Panel */}
-        {showFilter && (
-          <Card className="p-4 bg-gray-50 border-gray-200">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-gray-800">Filter Tasks</h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setShowFilter(false)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                ×
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
-                <select className="w-full p-2 border border-gray-300 rounded-md bg-white">
-                  <option value="">All Statuses</option>
-                  <option value="TODO">To Do</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="DONE">Done</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Assignee</label>
-                <select className="w-full p-2 border border-gray-300 rounded-md bg-white">
-                  <option value="">All Assignees</option>
-                  <option value="unassigned">Unassigned</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Due Date</label>
-                <select className="w-full p-2 border border-gray-300 rounded-md bg-white">
-                  <option value="">All Dates</option>
-                  <option value="overdue">Overdue</option>
-                  <option value="today">Due Today</option>
-                  <option value="week">Due This Week</option>
-                </select>
-              </div>
-            </div>
-          </Card>
-        )}
-
-        {/* Assignees Panel */}
-        {showAssignees && (
-          <Card className="p-4 bg-gray-50 border-gray-200">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-gray-800">Task Assignees</h3>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => setShowAssignees(false)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                ×
-              </Button>
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-white rounded-md border border-gray-200">
-                <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                    <Users className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-800">All Team Members</p>
-                    <p className="text-sm text-gray-500">{filteredTasks.length} tasks</p>
-                  </div>
-                </div>
-                <Button variant="outline" size="sm">
-                  View Tasks
-                </Button>
-              </div>
-              <div className="text-center py-4 text-gray-500">
-                <Users className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No specific assignees found</p>
-                <p className="text-xs">Tasks will show assignee information when available</p>
-              </div>
-            </div>
-          </Card>
-        )}
-
         {/* Task Board */}
         <TaskBoardComponent
           tasks={filteredTasks}

@@ -9,17 +9,23 @@ import { ProjectCard } from "@/components/project/project-card";
 import { CreateProjectForm } from "@/components/forms/create-project-form";
 import { EditProjectForm } from "@/components/forms/edit-project-form";
 import { DeleteProjectDialog } from "@/components/forms/delete-project-dialog";
+import { AdvancedFilter, FilterCriteria } from "@/components/ui/advanced-filter";
 import { GET_PROJECTS, GET_ORGANIZATION_STATS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { useAdvancedFilters } from "@/hooks/useAdvancedFilters";
 import { Project } from "@/types";
 
 export default function Dashboard() {
   const { currentOrg, isSwitching } = useOrganization();
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deletingProject, setDeletingProject] = useState<Project | null>(null);
+
+  // Advanced filters for projects
+  const { debouncedFilters, updateFilters } = useAdvancedFilters({
+    persistKey: `dashboard-filters-${currentOrg?.slug}`,
+  });
 
   // Fetch projects and stats
   const { data: projectsData, loading: projectsLoading, error: projectsError } = useQuery(GET_PROJECTS, {
@@ -77,11 +83,24 @@ export default function Dashboard() {
     },
   ];
 
-  const filteredProjects = projects.filter(project =>
-    project && project.name && project.description &&
-    (project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-     project.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const filteredProjects = projects.filter(project => {
+    if (!project || !project.name || !project.description) return false;
+    
+    // Apply search filter
+    if (debouncedFilters.search) {
+      const searchLower = debouncedFilters.search.toLowerCase();
+      const matchesSearch = project.name.toLowerCase().includes(searchLower) ||
+                           project.description.toLowerCase().includes(searchLower);
+      if (!matchesSearch) return false;
+    }
+    
+    // Apply status filter
+    if (debouncedFilters.status && debouncedFilters.status.length > 0) {
+      if (!debouncedFilters.status.includes(project.status)) return false;
+    }
+    
+    return true;
+  });
 
   const handleProjectClick = (project: Project) => {
     console.log("Navigate to project:", project.id);
@@ -94,22 +113,32 @@ export default function Dashboard() {
   };
 
   const actions = (
-    <div className="flex items-center gap-3">
-      {/* WebSocket Connection Status */}
-      <div className="flex items-center gap-2 text-sm">
-        {isConnected ? (
-          <div className="flex items-center gap-1 text-green-600">
-            <Wifi className="w-4 h-4" />
-            <span className="hidden sm:inline">Live</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1 text-red-600">
-            <WifiOff className="w-4 h-4" />
-            <span className="hidden sm:inline">Offline</span>
-          </div>
-        )}
+    <div className="flex flex-col gap-3">
+      {/* Top row with connection status and create button */}
+      <div className="flex items-center gap-3">
+        {/* WebSocket Connection Status */}
+        <div className="flex items-center gap-2 text-sm">
+          {isConnected ? (
+            <div className="flex items-center gap-1 text-green-600">
+              <Wifi className="w-4 h-4" />
+              <span className="hidden sm:inline">Live</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-red-600">
+              <WifiOff className="w-4 h-4" />
+              <span className="hidden sm:inline">Offline</span>
+            </div>
+          )}
+        </div>
+        <CreateProjectForm />
       </div>
-      <CreateProjectForm />
+      
+      {/* Advanced Filter Component */}
+      <AdvancedFilter
+        onFiltersChange={updateFilters}
+        initialFilters={debouncedFilters}
+        className="w-full"
+      />
     </div>
   );
 
@@ -120,7 +149,6 @@ export default function Dashboard() {
         title="Dashboard"
         subtitle="Overview of your projects and tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="flex items-center space-x-2">
@@ -141,7 +169,6 @@ export default function Dashboard() {
         title="Dashboard"
         subtitle="Overview of your projects and tasks"
         actions={actions}
-        onSearch={setSearchQuery}
       >
         <div className="flex items-center justify-center h-64">
           <div className="text-center space-y-2">
@@ -158,7 +185,6 @@ export default function Dashboard() {
       title="Dashboard"
       subtitle="Overview of your projects and tasks"
       actions={actions}
-      onSearch={setSearchQuery}
     >
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -208,10 +234,10 @@ export default function Dashboard() {
               <div>
                 <h3 className="text-lg font-medium text-foreground">No projects found</h3>
                 <p className="text-muted-foreground">
-                  {searchQuery ? "Try adjusting your search terms" : "Get started by creating your first project"}
+                  {debouncedFilters.search ? "Try adjusting your search terms" : "Get started by creating your first project"}
                 </p>
               </div>
-              {!searchQuery && (
+              {!debouncedFilters.search && (
                 <CreateProjectForm />
               )}
             </div>
