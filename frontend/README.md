@@ -1,73 +1,238 @@
-# Welcome to your Lovable project
+# Project Management System - Frontend
 
-## Project info
+A modern, responsive frontend for the Project Management System built with React, TypeScript, and Tailwind CSS.
 
-**URL**: https://lovable.dev/projects/ec2c7e50-9965-4ce9-afe4-687e405e6285
+## 🚀 Features
 
-## How can I edit this code?
+- **Modern UI**: Built with React 18 and TypeScript
+- **Responsive Design**: Mobile-first design with Tailwind CSS
+- **Component Library**: shadcn/ui components for consistent design
+- **Real-time Updates**: WebSocket integration for live updates
+- **Performance Monitoring**: Built-in performance tracking
+- **Multi-tenant**: Organization-based data isolation
+- **Task Management**: Kanban boards, task creation, and assignment
+- **Analytics**: Project and task analytics dashboard
+- **Advanced Filtering**: Search and filter capabilities
 
-There are several ways of editing your application.
+## 🛠️ Tech Stack
 
-**Use Lovable**
+- **React 18.3.1** - Modern React with hooks
+- **TypeScript** - Type-safe development
+- **Vite** - Fast build tool and dev server
+- **Tailwind CSS** - Utility-first CSS framework
+- **shadcn/ui** - High-quality component library
+- **Apollo Client** - GraphQL client with caching
+- **React Router** - Client-side routing
+- **React Hook Form** - Form handling with validation
+- **Zod** - Schema validation
+- **date-fns** - Date manipulation
+- **Lucide React** - Icon library
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/ec2c7e50-9965-4ce9-afe4-687e405e6285) and start prompting.
+## 📦 Installation
 
-Changes made via Lovable will be committed automatically to this repo.
+### Prerequisites
 
-**Use your preferred IDE**
+- Node.js 18+ 
+- npm or yarn
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Setup
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+```bash
+# Clone the repository
+git clone <repository-url>
+cd frontend
 
-Follow these steps:
+# Install dependencies
+npm install
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Start development server
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+The application will be available at `http://localhost:5173`
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## 🏗️ Build
 
-**Use GitHub Codespaces**
+```bash
+# Build for production
+npm run build
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+# Preview production build
+npm run preview
+```
 
-## What technologies are used for this project?
+## 🧪 Development
 
-This project is built with:
+### Available Scripts
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run build:dev` - Build in development mode
+- `npm run lint` - Run ESLint
+- `npm run preview` - Preview production build
 
-## How can I deploy this project?
+### Project Structure
 
-Simply open [Lovable](https://lovable.dev/projects/ec2c7e50-9965-4ce9-afe4-687e405e6285) and click on Share -> Publish.
+```
+src/
+├── components/          # Reusable UI components
+│   ├── ui/             # shadcn/ui components
+│   ├── layout/         # Layout components
+│   ├── forms/          # Form components
+│   ├── monitoring/     # Performance monitoring
+│   └── ...
+├── hooks/              # Custom React hooks
+├── lib/                # Utility functions
+├── pages/              # Page components
+├── types/              # TypeScript type definitions
+└── main.tsx           # Application entry point
+```
 
-## Can I connect a custom domain to my Lovable project?
+### Environment Variables
 
-Yes, you can!
+Create a `.env.local` file:
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+```env
+VITE_GRAPHQL_HTTP_URL=http://localhost:8000/graphql/
+VITE_GRAPHQL_WS_URL=ws://localhost:8000/ws/graphql/
+VITE_WEBSOCKET_URL=ws://localhost:8000/ws/tasks/
+```
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## 🎨 UI Components
+
+The project uses shadcn/ui components for consistent design:
+
+- **Forms**: Input, Select, Textarea, DatePicker
+- **Navigation**: Sidebar, Breadcrumbs, Tabs
+- **Data Display**: Tables, Cards, Badges, Avatars
+- **Feedback**: Alerts, Toasts, Dialogs
+- **Layout**: Grid, Flex, Spacing utilities
+
+## 🔗 API Integration
+
+### GraphQL
+
+The frontend integrates with the backend GraphQL API:
+
+- **Queries**: Organizations, Projects, Tasks, Comments
+- **Mutations**: Create, Update, Delete operations
+- **Subscriptions**: Real-time updates via WebSocket
+
+### WebSocket
+
+Real-time features include:
+
+- **Task Updates**: Live task status changes
+- **Comments**: Real-time comment updates
+- **Notifications**: System notifications
+- **Performance**: Connection quality monitoring
+
+## 📱 Responsive Design
+
+The application is fully responsive:
+
+- **Mobile**: Optimized for mobile devices
+- **Tablet**: Tablet-friendly layouts
+- **Desktop**: Full desktop experience
+- **Accessibility**: WCAG 2.1 compliance
+
+## 🚀 Deployment
+
+### Docker
+
+```bash
+# Build Docker image
+docker build -t project-management-frontend .
+
+# Run container
+docker run -p 3000:80 project-management-frontend
+```
+
+### Docker Compose
+
+```bash
+# Start with docker-compose
+docker-compose up -d
+```
+
+### Production Build
+
+```bash
+# Build for production
+npm run build
+
+# Serve with nginx
+nginx -s reload
+```
+
+## 🔧 Configuration
+
+### Vite Configuration
+
+The project uses Vite for development and building:
+
+- **Hot Module Replacement**: Instant updates during development
+- **TypeScript**: Full TypeScript support
+- **Path Aliases**: `@/` alias for src directory
+- **Build Optimization**: Optimized production builds
+
+### Tailwind Configuration
+
+Custom Tailwind configuration includes:
+
+- **Custom Colors**: Brand colors and semantic colors
+- **Custom Spacing**: Consistent spacing scale
+- **Custom Typography**: Font families and sizes
+- **Custom Animations**: Smooth transitions and animations
+
+## 🧪 Testing
+
+```bash
+# Run tests (when implemented)
+npm test
+
+# Run tests with coverage
+npm run test:coverage
+```
+
+## 📊 Performance
+
+### Monitoring
+
+Built-in performance monitoring includes:
+
+- **Web Vitals**: Core web vitals tracking
+- **API Performance**: Request/response timing
+- **WebSocket Performance**: Connection quality
+- **Memory Usage**: Memory leak detection
+
+### Optimization
+
+- **Code Splitting**: Automatic code splitting
+- **Lazy Loading**: Component lazy loading
+- **Image Optimization**: Optimized image loading
+- **Bundle Analysis**: Bundle size monitoring
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests if applicable
+5. Submit a pull request
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For support and questions:
+
+- **Documentation**: Check the project documentation
+- **Issues**: Create an issue on GitHub
+- **Discussions**: Use GitHub Discussions for questions
+
+---
+
+**Built with ❤️ using React, TypeScript, and Tailwind CSS**
