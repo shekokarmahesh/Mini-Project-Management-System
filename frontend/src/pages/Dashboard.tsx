@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, BarChart3, Users, CheckCircle, Loader2 } from "lucide-react";
+import { Plus, BarChart3, Users, CheckCircle, Loader2, Wifi, WifiOff } from "lucide-react";
 import { useQuery } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { EditProjectForm } from "@/components/forms/edit-project-form";
 import { DeleteProjectDialog } from "@/components/forms/delete-project-dialog";
 import { GET_PROJECTS, GET_ORGANIZATION_STATS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Project } from "@/types";
 
 export default function Dashboard() {
@@ -31,6 +32,22 @@ export default function Dashboard() {
     variables: { organizationId: currentOrg?.id },
     skip: !currentOrg || isSwitching,
     fetchPolicy: 'cache-and-network',
+  });
+
+  // WebSocket for real-time updates
+  const { isConnected } = useWebSocket({
+    onTaskUpdate: () => {
+      // Refetch stats when tasks are updated
+      window.location.reload(); // Simple refresh for now
+    },
+    onTaskCreated: () => {
+      // Refetch stats when tasks are created
+      window.location.reload(); // Simple refresh for now
+    },
+    onTaskDeleted: () => {
+      // Refetch stats when tasks are deleted
+      window.location.reload(); // Simple refresh for now
+    },
   });
 
   const projects = (projectsData?.allProjects || []).filter(project => project != null);
@@ -77,7 +94,23 @@ export default function Dashboard() {
   };
 
   const actions = (
-    <CreateProjectForm />
+    <div className="flex items-center gap-3">
+      {/* WebSocket Connection Status */}
+      <div className="flex items-center gap-2 text-sm">
+        {isConnected ? (
+          <div className="flex items-center gap-1 text-green-600">
+            <Wifi className="w-4 h-4" />
+            <span className="hidden sm:inline">Live</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-red-600">
+            <WifiOff className="w-4 h-4" />
+            <span className="hidden sm:inline">Offline</span>
+          </div>
+        )}
+      </div>
+      <CreateProjectForm />
+    </div>
   );
 
   // Loading state

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus, Filter, Users, Loader2, ArrowLeft, BarChart3 } from "lucide-react";
+import { Plus, Filter, Users, Loader2, ArrowLeft, BarChart3, Wifi, WifiOff } from "lucide-react";
 import { useQuery } from "@apollo/client";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { TaskCommentsDialog } from "@/components/forms/task-comments-dialog";
 import { TaskDetailsDialog } from "@/components/forms/task-details-dialog";
 import { GET_TASKS, GET_PROJECTS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Task, TaskStatus, Project } from "@/types";
 
 export default function TaskBoard() {
@@ -47,6 +48,38 @@ export default function TaskBoard() {
 
   const projects = (projectsData?.allProjects || []).filter(project => project != null);
   const tasks = (tasksData?.allTasks || []).filter(task => task != null);
+
+  // WebSocket for real-time updates
+  const { isConnected, connectionError } = useWebSocket({
+    onTaskUpdate: (data) => {
+      console.log('Task updated via WebSocket:', data);
+      // Refetch tasks to get the latest data
+      if (selectedProject?.id === data.project.id) {
+        refetch();
+      }
+    },
+    onTaskCreated: (data) => {
+      console.log('Task created via WebSocket:', data);
+      // Refetch tasks to get the latest data
+      if (selectedProject?.id === data.project.id) {
+        refetch();
+      }
+    },
+    onTaskDeleted: (data) => {
+      console.log('Task deleted via WebSocket:', data);
+      // Refetch tasks to get the latest data
+      if (selectedProject?.id === data.project.id) {
+        refetch();
+      }
+    },
+    onTaskMoved: (data) => {
+      console.log('Task moved via WebSocket:', data);
+      // Refetch tasks to get the latest data
+      if (selectedProject?.id === data.project.id) {
+        refetch();
+      }
+    },
+  });
 
   // Handle URL parameter for project selection
   useEffect(() => {
@@ -114,6 +147,21 @@ export default function TaskBoard() {
 
   const actions = selectedProject ? (
     <div className="flex items-center gap-3">
+      {/* WebSocket Connection Status */}
+      <div className="flex items-center gap-2 text-sm">
+        {isConnected ? (
+          <div className="flex items-center gap-1 text-green-600">
+            <Wifi className="w-4 h-4" />
+            <span className="hidden sm:inline">Live</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-red-600">
+            <WifiOff className="w-4 h-4" />
+            <span className="hidden sm:inline">Offline</span>
+          </div>
+        )}
+      </div>
+      
       <Button variant="outline" onClick={handleBackToProjects} className="hidden md:flex">
         <ArrowLeft className="w-4 h-4 mr-2" />
         Back to Projects
@@ -147,8 +195,24 @@ export default function TaskBoard() {
       />
     </div>
   ) : (
-    <div className="text-sm text-muted-foreground">
-      Select a project to view its tasks
+    <div className="flex items-center gap-3">
+      {/* WebSocket Connection Status */}
+      <div className="flex items-center gap-2 text-sm">
+        {isConnected ? (
+          <div className="flex items-center gap-1 text-green-600">
+            <Wifi className="w-4 h-4" />
+            <span className="hidden sm:inline">Live</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-red-600">
+            <WifiOff className="w-4 h-4" />
+            <span className="hidden sm:inline">Offline</span>
+          </div>
+        )}
+      </div>
+      <div className="text-sm text-muted-foreground">
+        Select a project to view its tasks
+      </div>
     </div>
   );
 

@@ -1,11 +1,25 @@
-import { ApolloClient, InMemoryCache, createHttpLink, from } from '@apollo/client';
+import { ApolloClient, InMemoryCache, createHttpLink, from, split } from '@apollo/client';
 import { setContext } from '@apollo/client/link/context';
 import { onError } from '@apollo/client/link/error';
+import { GraphQLWsLink } from '@apollo/client/link/subscriptions';
+import { createClient } from 'graphql-ws';
+import { getMainDefinition } from '@apollo/client/utilities';
 
 // Create HTTP link to Django GraphQL endpoint
 const httpLink = createHttpLink({
   uri: 'http://localhost:8000/graphql/',
 });
+
+// Create WebSocket link for subscriptions
+const wsLink = new GraphQLWsLink(createClient({
+  url: 'ws://localhost:8000/ws/tasks/',
+  connectionParams: () => {
+    const orgSlug = localStorage.getItem('current-organization') || 'acme-corp';
+    return {
+      organization_slug: orgSlug,
+    };
+  },
+}));
 
 // Add authentication context (for future use)
 const authLink = setContext((_, { headers }) => {
@@ -37,9 +51,22 @@ const errorLink = onError(({ graphQLErrors, networkError, operation, forward }) 
   }
 });
 
+// Split link: use WebSocket for subscriptions, HTTP for queries and mutations
+const splitLink = split(
+  ({ query }) => {
+    const definition = getMainDefinition(query);
+    return (
+      definition.kind === 'OperationDefinition' &&
+      definition.operation === 'subscription'
+    );
+  },
+  wsLink,
+  from([errorLink, authLink, httpLink])
+);
+
 // Create Apollo Client
 export const client = new ApolloClient({
-  link: from([errorLink, authLink, httpLink]),
+  link: splitLink,
   cache: new InMemoryCache({
     typePolicies: {
       Query: {
