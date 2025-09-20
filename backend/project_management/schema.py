@@ -5,6 +5,7 @@ from projects.queries import ProjectQuery
 from projects.mutations import CreateProject, UpdateProject, DeleteProject
 from tasks.queries import TaskQuery
 from tasks.mutations import CreateTask, UpdateTask, DeleteTask, AddTaskComment
+from .middleware import OrganizationMiddleware
 
 class Query(OrganizationQuery, ProjectQuery, TaskQuery, graphene.ObjectType):
     pass
