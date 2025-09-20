@@ -12,6 +12,7 @@ import Calendar from "./pages/Calendar";
 import Analytics from "./pages/Analytics";
 import TeamMembers from "./pages/TeamMembers";
 import Settings from "./pages/Settings";
+import Performance from "./pages/Performance";
 import NotFound from "./pages/NotFound";
 
 const App = () => (
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/team" element={<TeamMembers />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/performance" element={<Performance />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -1,4 +1,4 @@
-import { Home, Kanban, Users, Settings, FolderOpen, Calendar, BarChart3 } from "lucide-react";
+import { Home, Kanban, Users, Settings, FolderOpen, Calendar, BarChart3, Monitor } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import {
@@ -42,6 +42,14 @@ const mainItems = [
     title: "Analytics",
     url: "/analytics",
     icon: BarChart3,
+  },
+];
+
+const monitoringItems = [
+  {
+    title: "Performance",
+    url: "/performance",
+    icon: Monitor,
   },
 ];
 
@@ -111,6 +119,24 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild className={getNavClassName(item.url)}>
                     <NavLink to={item.url} end={item.url === "/"}>
+                      <item.icon className="w-4 h-4" />
+                      <span>{item.title}</span>
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Monitoring</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {monitoringItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild className={getNavClassName(item.url)}>
+                    <NavLink to={item.url}>
                       <item.icon className="w-4 h-4" />
                       <span>{item.title}</span>
                     </NavLink>

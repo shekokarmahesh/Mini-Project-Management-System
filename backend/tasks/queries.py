@@ -2,10 +2,14 @@ import graphene
 from graphene_django import DjangoObjectType
 from django.db.models import Q
 from datetime import datetime, date
+import time
+import logging
 from .models import Task, TaskComment
 from .types import TaskType, TaskCommentType
 from projects.models import Project
-from project_management.middleware import get_organization_from_context, validate_organization_access
+from project_management.middleware import get_organization_from_context, validate_organization_access, performance_monitor, log_performance_metric
+
+logger = logging.getLogger(__name__)
 
 class TaskQuery(graphene.ObjectType):
     all_tasks = graphene.List(
@@ -26,9 +30,11 @@ class TaskQuery(graphene.ObjectType):
     tasks_by_status = graphene.List(TaskType, status=graphene.String())
     task_comments = graphene.List(TaskCommentType, task_id=graphene.ID(required=True))
 
+    @performance_monitor
     def resolve_all_tasks(self, info, project_id=None, search=None, status=None, assignee_email=None, 
                          priority=None, due_date_from=None, due_date_to=None, 
                          created_date_from=None, created_date_to=None, tags=None):
+        start_time = time.time()
         organization = get_organization_from_context(info)
         
         # Start with base queryset
@@ -83,7 +89,23 @@ class TaskQuery(graphene.ObjectType):
         # if tags:
         #     filters &= Q(tags__overlap=tags)
         
-        return queryset.filter(filters).distinct()
+        result = queryset.filter(filters).distinct()
+        
+        # Log performance metrics
+        duration = time.time() - start_time
+        result_count = result.count() if hasattr(result, 'count') else len(result)
+        log_performance_metric(
+            'resolve_all_tasks',
+            duration * 1000,
+            extra_data={
+                'result_count': result_count,
+                'project_id': project_id,
+                'has_search': bool(search),
+                'has_filters': bool(status or assignee_email or due_date_from or due_date_to or created_date_from or created_date_to)
+            }
+        )
+        
+        return result
 
     def resolve_task(self, info, id):
         organization = get_organization_from_context(info)
