@@ -1,0 +1,44 @@
+# Security Policy for Project Management System
+
+name: Security Policy
+
+# Security contact information
+contact:
+  email: security@projectmanagement.com
+  url: https://projectmanagement.com/security
+
+# Supported versions
+supported_versions:
+  - version: "1.0.x"
+    supported_until: "2025-12-31"
+  - version: "1.1.x"
+    supported_until: "2026-06-30"
+
+# Vulnerability disclosure process
+disclosure:
+  - type: "coordinated"
+    url: "https://projectmanagement.com/security/report"
+  - type: "github"
+    url: "https://github.com/projectmanagement/security"
+
+# Security measures
+security_measures:
+  - "Regular security updates"
+  - "Dependency scanning"
+  - "Code quality checks"
+  - "Penetration testing"
+  - "Security monitoring"
+
+# Reporting guidelines
+reporting:
+  - "Use the security reporting form"
+  - "Include detailed reproduction steps"
+  - "Provide proof of concept if possible"
+  - "Do not disclose publicly until fixed"
+
+# Response timeline
+response_timeline:
+  - "Initial response: 24 hours"
+  - "Status update: 72 hours"
+  - "Resolution: 30 days"
+  - "Public disclosure: 90 days"

@@ -1,5 +1,5 @@
-# Use Python 3.13 slim image
-FROM python:3.13-slim
+# Multi-stage build for Django backend
+FROM python:3.13-slim AS base
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -15,6 +15,7 @@ RUN apt-get update \
         postgresql-client \
         build-essential \
         libpq-dev \
+        curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
@@ -29,6 +30,9 @@ RUN uv sync --frozen
 # Copy project
 COPY . .
 
+# Create logs directory
+RUN mkdir -p logs
+
 # Create a non-root user
 RUN adduser --disabled-password --gecos '' appuser \
     && chown -R appuser:appuser /app
@@ -37,5 +41,9 @@ USER appuser
 # Expose port
 EXPOSE 8000
 
-# Default command
+# Health check
+HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8000/ || exit 1
+
+# Default command for development
 CMD ["uv", "run", "manage.py", "runserver", "0.0.0.0:8000"]
