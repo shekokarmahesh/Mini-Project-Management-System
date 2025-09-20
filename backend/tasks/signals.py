@@ -3,6 +3,7 @@ from django.dispatch import receiver
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 from .models import Task, TaskComment
+from projects.models import Project
 import json
 
 
@@ -33,6 +34,22 @@ def get_task_data(task):
             }
             for comment in task.comments.all()
         ]
+    }
+
+
+def get_project_data(project):
+    """Convert project to dictionary for WebSocket transmission"""
+    return {
+        'id': str(project.id),
+        'name': project.name,
+        'description': project.description,
+        'status': project.status,
+        'dueDate': project.due_date.isoformat() if project.due_date else None,
+        'createdAt': project.created_at.isoformat(),
+        'organization': {
+            'id': str(project.organization.id),
+            'slug': project.organization.slug,
+        }
     }
 
 
@@ -107,3 +124,54 @@ def task_comment_saved(sender, instance, created, **kwargs):
                 'data': task_data
             }
         )
+
+
+# Project signals
+@receiver(post_save, sender=Project)
+def project_saved(sender, instance, created, **kwargs):
+    """Send WebSocket message when a project is created or updated"""
+    channel_layer = get_channel_layer()
+    organization_slug = instance.organization.slug
+    room_group_name = f'tasks_{organization_slug}'
+    
+    project_data = get_project_data(instance)
+    
+    if created:
+        # Project was created
+        async_to_sync(channel_layer.group_send)(
+            room_group_name,
+            {
+                'type': 'project_created',
+                'data': project_data
+            }
+        )
+    else:
+        # Project was updated
+        async_to_sync(channel_layer.group_send)(
+            room_group_name,
+            {
+                'type': 'project_updated',
+                'data': project_data
+            }
+        )
+
+
+@receiver(post_delete, sender=Project)
+def project_deleted(sender, instance, **kwargs):
+    """Send WebSocket message when a project is deleted"""
+    channel_layer = get_channel_layer()
+    organization_slug = instance.organization.slug
+    room_group_name = f'tasks_{organization_slug}'
+    
+    async_to_sync(channel_layer.group_send)(
+        room_group_name,
+        {
+            'type': 'project_deleted',
+            'data': {
+                'id': str(instance.id),
+                'organization': {
+                    'slug': organization_slug,
+                }
+            }
+        }
+    )

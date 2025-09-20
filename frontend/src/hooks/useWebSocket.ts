@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useOrganization } from '@/contexts/organization-context';
 
 interface WebSocketMessage {
-  type: 'task_update' | 'task_created' | 'task_deleted' | 'task_moved' | 'pong';
+  type: 'task_update' | 'task_created' | 'task_deleted' | 'task_moved' | 'project_created' | 'project_updated' | 'project_deleted' | 'pong';
   data: any;
 }
 
@@ -11,6 +11,9 @@ interface UseWebSocketOptions {
   onTaskCreated?: (data: any) => void;
   onTaskDeleted?: (data: any) => void;
   onTaskMoved?: (data: any) => void;
+  onProjectCreated?: (data: any) => void;
+  onProjectUpdated?: (data: any) => void;
+  onProjectDeleted?: (data: any) => void;
 }
 
 export function useWebSocket(options: UseWebSocketOptions = {}) {
@@ -57,6 +60,15 @@ export function useWebSocket(options: UseWebSocketOptions = {}) {
               break;
             case 'task_moved':
               options.onTaskMoved?.(message.data);
+              break;
+            case 'project_created':
+              options.onProjectCreated?.(message.data);
+              break;
+            case 'project_updated':
+              options.onProjectUpdated?.(message.data);
+              break;
+            case 'project_deleted':
+              options.onProjectDeleted?.(message.data);
               break;
             case 'pong':
               // Connection is alive

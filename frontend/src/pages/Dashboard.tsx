@@ -28,13 +28,13 @@ export default function Dashboard() {
   });
 
   // Fetch projects and stats
-  const { data: projectsData, loading: projectsLoading, error: projectsError } = useQuery(GET_PROJECTS, {
+  const { data: projectsData, loading: projectsLoading, error: projectsError, refetch: refetchProjects } = useQuery(GET_PROJECTS, {
     variables: { organizationSlug: currentOrg?.slug },
     skip: !currentOrg || isSwitching,
     fetchPolicy: 'cache-and-network',
   });
 
-  const { data: statsData, loading: statsLoading } = useQuery(GET_ORGANIZATION_STATS, {
+  const { data: statsData, loading: statsLoading, refetch: refetchStats } = useQuery(GET_ORGANIZATION_STATS, {
     variables: { organizationId: currentOrg?.id },
     skip: !currentOrg || isSwitching,
     fetchPolicy: 'cache-and-network',
@@ -44,15 +44,32 @@ export default function Dashboard() {
   const { isConnected } = useWebSocket({
     onTaskUpdate: () => {
       // Refetch stats when tasks are updated
-      window.location.reload(); // Simple refresh for now
+      refetchStats();
     },
     onTaskCreated: () => {
       // Refetch stats when tasks are created
-      window.location.reload(); // Simple refresh for now
+      refetchStats();
     },
     onTaskDeleted: () => {
       // Refetch stats when tasks are deleted
-      window.location.reload(); // Simple refresh for now
+      refetchStats();
+    },
+    onProjectCreated: (projectData) => {
+      console.log('Project created via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetchProjects();
+      refetchStats();
+    },
+    onProjectUpdated: (projectData) => {
+      console.log('Project updated via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetchProjects();
+    },
+    onProjectDeleted: (projectData) => {
+      console.log('Project deleted via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetchProjects();
+      refetchStats();
     },
   });
 

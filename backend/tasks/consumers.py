@@ -69,6 +69,28 @@ class TaskConsumer(AsyncWebsocketConsumer):
             'data': event['data']
         }))
 
+    # Project event handlers
+    async def project_created(self, event):
+        # Send message to WebSocket
+        await self.send(text_data=json.dumps({
+            'type': 'project_created',
+            'data': event['data']
+        }))
+
+    async def project_updated(self, event):
+        # Send message to WebSocket
+        await self.send(text_data=json.dumps({
+            'type': 'project_updated',
+            'data': event['data']
+        }))
+
+    async def project_deleted(self, event):
+        # Send message to WebSocket
+        await self.send(text_data=json.dumps({
+            'type': 'project_deleted',
+            'data': event['data']
+        }))
+
     @database_sync_to_async
     def organization_exists(self):
         try:

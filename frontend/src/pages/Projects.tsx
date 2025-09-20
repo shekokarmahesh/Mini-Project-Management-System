@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Loader2 } from "lucide-react";
+import { Plus, Loader2, Wifi, WifiOff } from "lucide-react";
 import { useQuery } from "@apollo/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { AdvancedFilter, FilterCriteria } from "@/components/ui/advanced-filter"
 import { GET_PROJECTS } from "@/lib/graphql/queries";
 import { useOrganization } from "@/contexts/organization-context";
 import { useAdvancedFilters } from "@/hooks/useAdvancedFilters";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { Project } from "@/types";
 
 export default function Projects() {
@@ -29,6 +30,25 @@ export default function Projects() {
   const { data: projectsData, loading, error, refetch } = useQuery(GET_PROJECTS, {
     variables: { organizationSlug: currentOrg?.slug },
     skip: !currentOrg,
+  });
+
+  // WebSocket for real-time updates
+  const { isConnected } = useWebSocket({
+    onProjectCreated: (projectData) => {
+      console.log('Project created via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetch();
+    },
+    onProjectUpdated: (projectData) => {
+      console.log('Project updated via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetch();
+    },
+    onProjectDeleted: (projectData) => {
+      console.log('Project deleted via WebSocket:', projectData);
+      // Refetch projects to get the latest data
+      refetch();
+    },
   });
 
   const projects = (projectsData?.allProjects || []).filter(project => project != null);
@@ -60,6 +80,20 @@ export default function Projects() {
   const actions = (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
+        {/* WebSocket Connection Status */}
+        <div className="flex items-center gap-2 text-sm">
+          {isConnected ? (
+            <div className="flex items-center gap-1 text-green-600">
+              <Wifi className="w-4 h-4" />
+              <span className="hidden sm:inline">Live</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-red-600">
+              <WifiOff className="w-4 h-4" />
+              <span className="hidden sm:inline">Offline</span>
+            </div>
+          )}
+        </div>
         <CreateProjectForm />
       </div>
       
