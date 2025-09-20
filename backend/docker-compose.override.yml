@@ -1,0 +1,8 @@
+services:
+  db:
+    environment:
+      POSTGRES_DB: project_management_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
