@@ -7,7 +7,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: project-management-system
+  IMAGE_NAME: ${{ github.repository_owner }}/project-management-system
 
 jobs:
   # Build and Push Images

@@ -33,4 +33,4 @@ RUN mkdir -p logs
 EXPOSE 8000
 
 # Run migrations and start server
-CMD sh -c "uv run manage.py migrate && uv run manage.py runserver 0.0.0.0:8000"
+CMD ["sh", "-c", "uv run manage.py migrate && uv run manage.py runserver 0.0.0.0:8000"]
