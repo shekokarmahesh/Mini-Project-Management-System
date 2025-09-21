@@ -196,6 +196,11 @@ CHANNEL_LAYERS = {
 }
 
 # Logging Configuration
+# Create logs directory if it doesn't exist
+import os
+logs_dir = os.path.join(BASE_DIR, 'logs')
+os.makedirs(logs_dir, exist_ok=True)
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -216,7 +221,7 @@ LOGGING = {
         'file': {
             'level': 'INFO',
             'class': 'logging.FileHandler',
-            'filename': 'logs/performance.log',
+            'filename': os.path.join(logs_dir, 'performance.log'),
             'formatter': 'json',
         },
         'console': {
@@ -227,7 +232,7 @@ LOGGING = {
         'performance_file': {
             'level': 'INFO',
             'class': 'logging.FileHandler',
-            'filename': 'logs/performance_metrics.log',
+            'filename': os.path.join(logs_dir, 'performance_metrics.log'),
             'formatter': 'json',
         },
     },

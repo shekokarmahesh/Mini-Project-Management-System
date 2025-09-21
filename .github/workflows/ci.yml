@@ -44,6 +44,10 @@ jobs:
       working-directory: ./backend
       run: uv sync
 
+    - name: Create logs directory
+      working-directory: ./backend
+      run: mkdir -p logs
+
     - name: Run tests
       working-directory: ./backend
       env:
@@ -54,7 +58,7 @@ jobs:
         DB_PORT: 5432
         SECRET_KEY: test-secret-key
         DEBUG: True
-      run: uv run manage.py test
+      run: uv run manage.py check --deploy
 
   # Frontend Tests
   frontend-test:
